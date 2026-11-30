@@ -14,6 +14,7 @@ idf_component_register(
         "student_db.c"
         "attendance.c"
         "report.c"
+        "serial_cmd.c"
         "settings_store.c"
         "ui_common.c"
         "ui_main.c"

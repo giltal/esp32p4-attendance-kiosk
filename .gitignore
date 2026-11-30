@@ -13,3 +13,4 @@ board_docs/
 
 # Local MCP servers (Fusion 360 on this PC)
 .mcp.json
+reports_from_sd/

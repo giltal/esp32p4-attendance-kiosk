@@ -24,6 +24,7 @@
 #include "ui_camera.h"
 #include "face_db.h"
 #include "face_service.h"
+#include "serial_cmd.h"
 
 #include "esp_lcd_panel_ops.h"
 #include "esp_lvgl_port.h"
@@ -225,5 +226,6 @@ void app_main(void)
 #endif
 
     bsp_audio_play_tone(880, 120);
+    serial_cmd_start();      /* SD card file access over the USB port (tools/sdpull.py) */
     ESP_LOGI(TAG, "=== System ready ===");
 }

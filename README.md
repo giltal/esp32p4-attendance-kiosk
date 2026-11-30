@@ -100,6 +100,19 @@ After changing pins, delete `sdkconfig` before building.
 
 On first boot: tap the gear icon, PIN **1234**, set Wi-Fi and change the PIN in *Settings*.
 
+## Reading files from the SD card over USB
+
+With the card closed inside the enclosure, reports and logs can be read over the board's USB port
+(the same port used for flashing; read-only, paths under `/sd` only). Run from an ESP-IDF shell:
+
+```sh
+python tools/sdpull.py <PORT> ls /sd/reports
+python tools/sdpull.py <PORT> getdir /sd/reports reports_from_sd
+python tools/sdpull.py <PORT> get /sd/logs/2026-11-30.csv
+```
+
+Opening the port does not reset the board. Every file is verified with a CRC32.
+
 ## Repository layout
 
 | Path | Contents |
@@ -108,6 +121,7 @@ On first boot: tap the gear icon, PIN **1234**, set Wi-Fi and change the PIN in 
 | `main/board_config.h` | All pin assignments and feature flags |
 | `components/espressif__esp_cam_sensor/` | esp_cam_sensor 1.2.1 with the OV02C10 driver (vendored, from Guition's package — not in the registry) |
 | `mechanical/` | Wall-mount enclosure STL files (see *Wall-mount enclosure*) |
+| `tools/sdpull.py` | Reads files from the SD card over USB (see *Reading files from the SD card over USB*) |
 | `fonts_src/`, `tools/gen_fonts.sh` | Alef font sources and the script that regenerates `main/fonts/` |
 | `devlog.md` | Detailed development log: decisions, hardware findings, pitfalls |
 
