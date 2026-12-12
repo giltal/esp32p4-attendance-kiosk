@@ -23,6 +23,9 @@ static const app_settings_t s_defaults = {
     .volume         = 60,
     .face_enabled   = true,
     .cam_mirror     = false,
+    .hours_window   = false,
+    .hours_start_min = 9 * 60 + 30,
+    .hours_end_min  = 13 * 60,
 };
 
 static void copy_str(char *dst, size_t size, const char *src)
@@ -62,8 +65,17 @@ void settings_load(app_settings_t *s)
         else if (strcmp(key, "volume") == 0)        s->volume = atoi(val);
         else if (strcmp(key, "face") == 0)          s->face_enabled = (atoi(val) != 0);
         else if (strcmp(key, "mirror") == 0)        s->cam_mirror = (atoi(val) != 0);
+        else if (strcmp(key, "hours_window") == 0)  s->hours_window = (atoi(val) != 0);
+        else if (strcmp(key, "hours_start") == 0)   s->hours_start_min = atoi(val);
+        else if (strcmp(key, "hours_end") == 0)     s->hours_end_min = atoi(val);
     }
     fclose(f);
+
+    if (s->hours_start_min < 0 || s->hours_end_min > 24 * 60 || s->hours_end_min <= s->hours_start_min) {
+        s->hours_start_min = s_defaults.hours_start_min;
+        s->hours_end_min = s_defaults.hours_end_min;
+        s->hours_window = false;
+    }
 
     if (strlen(s->admin_pin) < 4) copy_str(s->admin_pin, sizeof(s->admin_pin), s_defaults.admin_pin);
 
@@ -92,6 +104,9 @@ void settings_save(const app_settings_t *s)
     fprintf(f, "volume=%d\n", s->volume);
     fprintf(f, "face=%d\n", s->face_enabled ? 1 : 0);
     fprintf(f, "mirror=%d\n", s->cam_mirror ? 1 : 0);
+    fprintf(f, "hours_window=%d\n", s->hours_window ? 1 : 0);
+    fprintf(f, "hours_start=%d\n", s->hours_start_min);
+    fprintf(f, "hours_end=%d\n", s->hours_end_min);
 
     int flush_ret = fflush(f);
     int close_ret = fclose(f);

@@ -1,4 +1,6 @@
 #include "report.h"
+#include "attendance.h"
+#include "settings_store.h"
 #include "bsp_rtc.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
@@ -119,7 +121,7 @@ static void parse_day(int year, int month, int d, bool is_today)
             /* automatic end-of-day close: keep the visit open so it counts as
              * "exit not recorded" and adds no hours */
         } else if (dy->open_in != NO_TIME) {     /* OUT / AUTO_OUT */
-            dy->minutes += t - dy->open_in;
+            dy->minutes += attendance_counted_sec(dy->open_in * 60, t * 60) / 60;   /* official hours only */
             dy->open_in = NO_TIME;
             dy->last_out = t;
             if (dy->exits < 255) dy->exits++;
@@ -210,7 +212,14 @@ esp_err_t report_export(int year, int month, char *out_path, size_t out_len)
         return ESP_FAIL;
     }
 
-    fputs(UTF8_BOM "מספר,שם,ימי נוכחות,כניסות,יציאות,סה״כ שעות,ממוצע הגעה,ימים ללא יציאה", f);
+    const app_settings_t *st = settings_get();
+    char hours_hdr[48] = "סה״כ שעות";
+    if (st->hours_window) {
+        snprintf(hours_hdr, sizeof(hours_hdr), "סה״כ שעות (%02d:%02d-%02d:%02d)",
+                 st->hours_start_min / 60, st->hours_start_min % 60,
+                 st->hours_end_min / 60, st->hours_end_min % 60);
+    }
+    fprintf(f, UTF8_BOM "מספר,שם,ימי נוכחות,כניסות,יציאות,%s,ממוצע הגעה,ימים ללא יציאה", hours_hdr);
     for (int d = 1; d <= s_days_in_month; d++) fprintf(f, ",%d", d);
     fputc('\n', f);
 

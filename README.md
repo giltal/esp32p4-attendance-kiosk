@@ -21,11 +21,14 @@ sensor** (UART). The UI is in Hebrew (right-to-left).
   check-out at end of day, state survives reboots (today's log is replayed at boot).
 - **Presence per student** — entries, exits and total time inside, today (admin screen) and per month
   (report + export; each day's visits are listed, e.g. `08:05-10:00 | 11:00-14:30 (05:25)`).
+- **Official hours (optional)** — set a start and end time (e.g. 09:30–13:00) and only time inside
+  that window is counted: arriving early counts from the start, leaving late counts until the end,
+  a visit entirely outside it counts 0. A visit without a recorded exit always counts 0.
 - **Records on the SD card** — `students.csv`, daily logs `logs/YYYY-MM-DD.csv`, monthly reports
   `reports/YYYY-MM.csv` (UTF-8 with BOM, open directly in Excel).
 - **Admin screen (PIN protected)** — students (add, rename, enroll fingers / face, delete), today's
   attendance with absentees, monthly report (on screen + export, auto-export on the 1st), settings
-  (Wi-Fi, NTP time, time zone, in/out gap, face recognition on/off, volume, PIN), sensor tools,
+  (Wi-Fi, NTP time, time zone, in/out gap, official hours, face recognition on/off, volume, PIN), sensor tools,
   camera preview.
 
 ## Hardware

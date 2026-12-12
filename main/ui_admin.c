@@ -48,6 +48,7 @@ EXT_RAM_BSS_ATTR static att_record_t s_records[STUDENT_MAX];
 static lv_obj_t *ta_inst, *ta_pin, *ta_ssid, *ta_pass;
 static lv_obj_t *sw_dst, *sw_ntp, *sw_face;
 static lv_obj_t *dd_tz, *dd_gap, *sl_vol;
+static lv_obj_t *sw_hours, *dd_hs_h, *dd_hs_m, *dd_he_h, *dd_he_m;   /* official hours */
 static lv_obj_t *dd_day, *dd_mon, *dd_year, *dd_hour, *dd_min;
 
 /* Sensor tab */
@@ -835,6 +836,11 @@ static void settings_load_widgets(void)
     }
     lv_dropdown_set_selected(dd_gap, gi);
     lv_slider_set_value(sl_vol, s->volume, LV_ANIM_OFF);
+    if (s->hours_window) lv_obj_add_state(sw_hours, LV_STATE_CHECKED); else lv_obj_remove_state(sw_hours, LV_STATE_CHECKED);
+    lv_dropdown_set_selected(dd_hs_h, s->hours_start_min / 60);
+    lv_dropdown_set_selected(dd_hs_m, (s->hours_start_min % 60) / 5);
+    lv_dropdown_set_selected(dd_he_h, (s->hours_end_min / 60) % 24);
+    lv_dropdown_set_selected(dd_he_m, (s->hours_end_min % 60) / 5);
 
     struct tm now;
     if (bsp_rtc_get_time(&now) == ESP_OK) {
@@ -866,6 +872,16 @@ static void settings_save_cb(lv_event_t *e)
         return;
     }
 
+    bool hours_on = lv_obj_has_state(sw_hours, LV_STATE_CHECKED);
+    int hs = (int)lv_dropdown_get_selected(dd_hs_h) * 60 + (int)lv_dropdown_get_selected(dd_hs_m) * 5;
+    int he = (int)lv_dropdown_get_selected(dd_he_h) * 60 + (int)lv_dropdown_get_selected(dd_he_m) * 5;
+    if (he <= hs) {
+        ui_toast("שעת הסיום חייבת להיות אחרי שעת ההתחלה", CLR_ERR);
+        return;
+    }
+    bool hours_changed = hours_on != s->hours_window ||
+                         (hours_on && (hs != s->hours_start_min || he != s->hours_end_min));
+
     bool wifi_changed = strcmp(s->wifi_ssid, lv_textarea_get_text(ta_ssid)) != 0 ||
                         strcmp(s->wifi_password, lv_textarea_get_text(ta_pass)) != 0;
 
@@ -879,8 +895,12 @@ static void settings_save_cb(lv_event_t *e)
     s->timezone = (int)lv_dropdown_get_selected(dd_tz) + TZ_MIN;
     s->min_scan_gap_s = s_gap_values[lv_dropdown_get_selected(dd_gap)];
     s->volume = lv_slider_get_value(sl_vol);
+    s->hours_window = hours_on;
+    s->hours_start_min = hs;
+    s->hours_end_min = he;
 
     settings_save(s);
+    if (hours_changed) attendance_reload();   /* recount today's time with the new hours */
     bsp_audio_set_volume(s->volume);
     if (wifi_changed && s->wifi_ssid[0]) bsp_wifi_reconnect(s->wifi_ssid, s->wifi_password);
     ui_main_reload_settings();
@@ -918,6 +938,21 @@ static lv_obj_t *settings_switch(lv_obj_t *row)
     return sw;
 }
 
+/* HH : MM picker (5-minute steps), laid out left-to-right inside the RTL screen */
+static void time_picker(lv_obj_t *row, lv_obj_t **dd_h, lv_obj_t **dd_m)
+{
+    lv_obj_t *g = ui_box(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_base_dir(g, LV_BASE_DIR_LTR, 0);
+    lv_obj_set_flex_flow(g, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(g, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(g, 8, 0);
+    *dd_h = number_dropdown(g, 0, 23, "%02d", 110);
+    ui_label(g, &g_font32, CLR_TEXT, ":");
+    *dd_m = lv_dropdown_create(g);
+    lv_dropdown_set_options(*dd_m, "00\n05\n10\n15\n20\n25\n30\n35\n40\n45\n50\n55");
+    style_dropdown(*dd_m, 110);
+}
+
 static void build_settings_tab(lv_obj_t *page)
 {
     lv_obj_set_flex_flow(page, LV_FLEX_FLOW_COLUMN);
@@ -953,6 +988,17 @@ static void build_settings_tab(lv_obj_t *page)
     dd_gap = lv_dropdown_create(r);
     lv_dropdown_set_options(dd_gap, "דקה\n5 דקות\n10 דקות\n15 דקות\n30 דקות\nשעה\nשעתיים");
     style_dropdown(dd_gap, 220);
+
+    /* Official hours: presence time is counted only inside this window */
+    r = setting_row(page, "שעות נוכחות רשמיות");
+    sw_hours = settings_switch(r);
+    ui_label(r, &g_font22, CLR_MUTED, "שעות נספרות רק בטווח הזה");
+
+    r = setting_row(page, "שעת התחלה");
+    time_picker(r, &dd_hs_h, &dd_hs_m);
+
+    r = setting_row(page, "שעת סיום");
+    time_picker(r, &dd_he_h, &dd_he_m);
 
     r = setting_row(page, "עוצמת צפצוף");
     sl_vol = lv_slider_create(r);

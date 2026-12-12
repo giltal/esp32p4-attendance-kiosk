@@ -67,7 +67,7 @@ static void apply(att_record_t *r, ev_t ev, int sec)
     } else {
         if (ev == EV_OUT && r->present) {
             r->exits++;
-            if (sec >= r->last_in) r->inside_sec += sec - r->last_in;
+            r->inside_sec += attendance_counted_sec(r->last_in, sec);
         }
         r->last_out = sec;
         r->present = false;
@@ -292,11 +292,32 @@ int attendance_mark_all_out(void)
     return n;
 }
 
+int attendance_counted_sec(int in_sec, int out_sec)
+{
+    const app_settings_t *s = settings_get();
+    if (s->hours_window) {
+        int ws = s->hours_start_min * 60, we = s->hours_end_min * 60;
+        if (in_sec < ws) in_sec = ws;      /* arrived early: count from the start */
+        if (out_sec > we) out_sec = we;    /* left late: count until the end */
+    }
+    return out_sec > in_sec ? out_sec - in_sec : 0;
+}
+
 int attendance_inside_sec(const att_record_t *r, int now_sec)
 {
     int t = r->inside_sec;
-    if (r->present && now_sec >= r->last_in) t += now_sec - r->last_in;
+    if (r->present) t += attendance_counted_sec(r->last_in, now_sec);
     return t;
+}
+
+void attendance_reload(void)
+{
+    if (!s_lock) return;
+    struct tm now;
+    if (bsp_rtc_get_time(&now) != ESP_OK) return;
+    LOCK();
+    load_day_locked(&now);
+    UNLOCK();
 }
 
 void attendance_fmt_time(int sec, char out[6])

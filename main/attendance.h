@@ -36,7 +36,7 @@ typedef struct {
     int      scans;
     int      entries;      /* IN events today */
     int      exits;        /* OUT / AUTO_OUT events today (DAY_END not counted) */
-    int      inside_sec;   /* time inside in completed visits (IN -> OUT) */
+    int      inside_sec;   /* counted time of completed visits (IN -> OUT), see attendance_counted_sec */
     bool     present;
 } att_record_t;
 
@@ -65,8 +65,16 @@ int attendance_get_records(att_record_t *out, int max);
 /* Log AUTO_OUT for everyone still inside. Returns how many were closed. */
 int attendance_mark_all_out(void);
 
-/* Total time inside today up to now_sec, including the visit in progress. */
+/* Total counted time today up to now_sec, including the visit in progress
+ * (limited to the official hours when they are enabled). */
 int attendance_inside_sec(const att_record_t *r, int now_sec);
+
+/* Counted part of a visit in_sec..out_sec (seconds since midnight): the whole visit,
+ * or only its overlap with the official hours when those are enabled in settings. */
+int attendance_counted_sec(int in_sec, int out_sec);
+
+/* Rebuild today's totals from the log (after the official hours change). */
+void attendance_reload(void);
 
 /* Format seconds-since-midnight as HH:MM. */
 void attendance_fmt_time(int sec, char out[6]);

@@ -18,6 +18,9 @@ typedef struct {
     int  volume;             /* Beep volume 0-100 */
     bool face_enabled;       /* Face recognition at the door (camera) */
     bool cam_mirror;         /* Camera views shown mirrored (selfie); toggled by "היפוך מראה" */
+    bool hours_window;       /* Count presence time only inside the official hours below */
+    int  hours_start_min;    /* Official hours: start, minutes since midnight (e.g. 570 = 09:30) */
+    int  hours_end_min;      /* Official hours: end, minutes since midnight (> start) */
 } app_settings_t;
 
 /* Load settings from /sd/config.txt. Returns defaults if file missing. */
